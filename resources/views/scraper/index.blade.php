@@ -38,7 +38,7 @@
         .tab-item:hover, .tab-item.active { background: var(--accent); border-color: var(--accent); color: white; }
 
         .course-card { background: white; border-radius: 16px; overflow: hidden; box-shadow: var(--card-shadow); height: 100%; transition: all 0.3s; border: 1px solid #f1f5f9; }
-        .course-card:hover { transform: translateY(-5px); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); }
+        .course-card:hover { transform: translateY(-5px); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); border-color: var(--accent); }
         .card-image-wrapper { position: relative; aspect-ratio: 16/9; }
         .badge-vcount { position: absolute; top: 12px; left: 12px; background: #dc2626; color: white; padding: 3px 10px; border-radius: 6px; font-size: 0.65rem; font-weight: 700; }
         .badge-dur { position: absolute; bottom: 12px; right: 12px; background: rgba(0, 0, 0, 0.7); color: white; padding: 3px 8px; border-radius: 4px; font-size: 0.65rem; font-weight: 600; }
@@ -51,6 +51,10 @@
 
         .spinner-border-sm { display: none; margin-left: 8px; }
         .loading .spinner-border-sm { display: inline-block; }
+
+        .hover-opacity-100 { opacity: 0; transition: opacity 0.3s ease; }
+        .course-card:hover .hover-opacity-100 { opacity: 1; }
+        .transition-all { transition: all 0.3s ease; }
     </style>
 </head>
 <body>
@@ -92,15 +96,28 @@
         </div>
 
         <section class="mb-5">
-            <h3 class="fw-bold mb-1">الدورات المكتشفة</h3>
-            <p class="text-muted small mb-4">تم العثور على {{ $totalCount }} دورة في {{ $categoriesWithCounts->count() }} تصنيفات</p>
+            <div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-3">
+                <div>
+                    <h3 class="fw-bold mb-1">الدورات المكتشفة</h3>
+                    <p class="text-muted small mb-0">تم العثور على {{ $totalCount }} دورة في {{ $categoriesWithCounts->count() }} تصنيفات</p>
+                </div>
+                <div style="min-width: 300px;">
+                    <form action="{{ route('scraper.index') }}" method="GET" class="input-group">
+                        <input type="hidden" name="category" value="{{ request('category', 'All') }}">
+                        <input type="text" name="search" class="form-control py-2 shadow-none border-end-0" placeholder="بحث في الدورات المخزنة..." value="{{ request('search') }}">
+                        <button class="btn btn-outline-secondary border-start-0" type="submit">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                        </button>
+                    </form>
+                </div>
+            </div>
 
             <div class="filter-tabs">
-                <a href="{{ route('scraper.index', ['category' => 'All']) }}" class="tab-item {{ request('category') == 'All' || !request('category') ? 'active' : '' }}">
+                <a href="{{ route('scraper.index', ['category' => 'All', 'search' => request('search')]) }}" class="tab-item {{ request('category') == 'All' || !request('category') ? 'active' : '' }}">
                     الكل ({{ $totalCount }})
                 </a>
                 @foreach($categoriesWithCounts as $cat)
-                    <a href="{{ route('scraper.index', ['category' => $cat->category]) }}" class="tab-item {{ request('category') == $cat->category ? 'active' : '' }}">
+                    <a href="{{ route('scraper.index', ['category' => $cat->category, 'search' => request('search')]) }}" class="tab-item {{ request('category') == $cat->category ? 'active' : '' }}">
                         {{ $cat->category }} ({{ $cat->count }})
                     </a>
                 @endforeach
@@ -108,27 +125,35 @@
 
             @if($courses->isEmpty())
                 <div class="text-center py-5 bg-white rounded-4 border">
-                    <p class="text-muted">لا يوجد دورات متاحة. ابدأ عملية الجمع لاستكشاف المحتوى.</p>
+                    <p class="text-muted">لا يوجد دورات تطابق البحث أو التصنيف المختار. ابدأ عملية الجمع لاستكشاف المحتوى.</p>
                 </div>
             @else
                 <div class="row g-4">
                     @foreach($courses as $course)
                         <div class="col-md-6 col-lg-3">
-                            <article class="course-card">
+                            <article class="course-card d-flex flex-column h-100">
                                 <div class="card-image-wrapper">
                                     <span class="badge-vcount">{{ $course->video_count }} درس</span>
                                     <img src="{{ $course->thumbnail }}" class="w-100 card-img-top h-100" style="object-fit: cover;">
                                     <span class="badge-dur">{{ $course->duration }}</span>
+                                    <a href="https://www.youtube.com/playlist?list={{ $course->playlist_id }}" target="_blank" class="position-absolute top-50 start-50 translate-middle btn btn-light rounded-circle p-3 shadow-lg opacity-0 hover-opacity-100 transition-all" style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center;">
+                                        <svg width="24" height="24" viewBox="0 0 24 24" fill="#ef4444"><path d="M8 5v14l11-7z"/></svg>
+                                    </a>
                                 </div>
-                                <div class="p-3 d-flex flex-column h-100">
+                                <div class="p-3 d-flex flex-column flex-grow-1">
                                     <h4 class="card-title">{{ $course->title }}</h4>
                                     <div class="card-meta">
                                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                                         {{ $course->channel_name }}
                                     </div>
-                                    <div class="card-footer">
-                                        <span class="badge-cat">{{ $course->category }}</span>
-                                        <span class="card-views">{{ $course->views }}</span>
+                                    <div class="mt-auto pt-3 border-top">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="badge-cat">{{ $course->category }}</span>
+                                            <span class="card-views">{{ $course->views }}</span>
+                                        </div>
+                                        <a href="https://www.youtube.com/playlist?list={{ $course->playlist_id }}" target="_blank" class="btn btn-sm btn-outline-danger w-100 mt-2 rounded-pill fw-bold" style="font-size: 0.75rem;">
+                                            مشاهدة الدورة الآن
+                                        </a>
                                     </div>
                                 </div>
                             </article>

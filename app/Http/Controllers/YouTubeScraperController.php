@@ -12,10 +12,19 @@ class YouTubeScraperController extends Controller
     public function index(Request $request)
     {
         $category = $request->get('category');
+        $search = $request->get('search');
         
         $query = YouTubeCourse::query();
         if ($category && $category !== 'All') {
             $query->where('category', $category);
+        }
+
+        if ($search) {
+            $query->where(function($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                  ->orWhere('description', 'like', "%{$search}%")
+                  ->orWhere('channel_name', 'like', "%{$search}%");
+            });
         }
         
         $courses = $query->latest()->paginate(12)->withQueryString();

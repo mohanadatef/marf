@@ -3,6 +3,7 @@
 namespace App\Modules\CourseScraper;
 
 use App\Modules\CourseScraper\Services\AIServiceInterface;
+use App\Modules\CourseScraper\Services\GeminiAIService;
 use App\Modules\CourseScraper\Services\MockAIService;
 use App\Modules\CourseScraper\Services\YouTubeService;
 use Illuminate\Support\ServiceProvider;
@@ -14,9 +15,9 @@ class CourseScraperServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        // Bind the interface for AI Service to the Mock (could be real in production)
+        // Bind the interface for AI Service (Gemini with Mock fallback)
         $this->app->singleton(AIServiceInterface::class, function ($app) {
-            return new MockAIService();
+            return new GeminiAIService();
         });
 
         // Register YouTube service with dependency injection
